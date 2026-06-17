@@ -12,18 +12,21 @@ import br.com.alura.adopet.api.validacoes.ValidacaoSolicitacaoAdocao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AdocaoServiceTest {
@@ -42,28 +45,31 @@ class AdocaoServiceTest {
     @Mock
     private EmailService emailService;
 
-    @Mock
-    private List<ValidacaoSolicitacaoAdocao> validacoes;
-
-    @Mock
-    private Pet pet;
-
-    @Mock
-    private Tutor tutor;
-
-    @Mock
-    private Abrigo abrigo;
-
-    @Mock
-    private SolicitacaoAdocaoDto dto;
-
     @Captor
     private ArgumentCaptor<Adocao> adocaoCaptor;
+
+    @BeforeEach
+    void setup() {
+        ReflectionTestUtils.setField(service, "validacoes", new ArrayList<>());
+    }
 
     @Test
     void shouldSaveAdoptionOnRequested(){
         //Arrange
+        SolicitacaoAdocaoDto dto = new SolicitacaoAdocaoDto(1L, 1L, "Motivo da adoção");
 
+        Abrigo abrigo = new Abrigo();
+        ReflectionTestUtils.setField(abrigo, "nome", "Abrigo Legal");
+        ReflectionTestUtils.setField(abrigo, "email", "abrigo@example.com");
+
+        Pet pet = new Pet();
+        ReflectionTestUtils.setField(pet, "nome", "Fluffy");
+        ReflectionTestUtils.setField(pet, "abrigo", abrigo);
+
+        Tutor tutor = new Tutor();
+
+        when(petRepository.getReferenceById(anyLong())).thenReturn(pet);
+        when(tutorRepository.getReferenceById(anyLong())).thenReturn(tutor);
 
         //Act
         service.solicitar(dto);
@@ -74,6 +80,6 @@ class AdocaoServiceTest {
 
         Assertions.assertEquals(pet, adocaoSalva.getPet());
         Assertions.assertEquals(tutor, adocaoSalva.getTutor());
-        Assertions.assertEquals(dto.motivo(), adocaoSalva.getMotivo());
+        Assertions.assertEquals("Motivo da adoção", adocaoSalva.getMotivo());
     }
 }
